@@ -1,0 +1,22 @@
+{
+  "name": "truckerreach-crm",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": "22.x"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace web",
+    "dev:api": "npm run dev --workspace api",
+    "dev:worker": "tsx watch apps/api/src/worker.ts",
+    "worker": "node apps/api/dist/worker.js",
+    "build": "npm run build --workspace web && npm run build --workspace api",
+    "lint": "npm run lint --workspace web",
+    "test:api": "npm run test --workspace api",
+    "supabase:smoke": "node --env-file=.env scripts/supabase-smoke.mjs",
+    "youtube:smoke": "node --import tsx scripts/youtube-api-smoke.mjs"
+  }
+}
