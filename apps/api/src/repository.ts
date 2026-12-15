@@ -291,14 +291,17 @@ export class SupabaseRepository {
 
   async insertDiscoveredChannel(
     channel: Omit<ChannelInsert, "owner_id"> & { owner_id: string },
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     const existing = await this.findChannel(channel.youtube_channel_id);
-    if (existing) return false;
+    if (existing) return null;
 
-    const { error } = await this.db.from("channels").insert(channel);
-    if (error?.code === "23505") return false;
-    throwOnError(error);
-    return true;
+    const { data, error } = await this.db
+      .from("channels")
+      .insert(channel)
+      .select("id")
+      .single();
+    if (error?.code === "23505") return null;
+    return requireData(data, error, "Discovered channel insert returned no row.").id;
   }
 
   async listJobs(ownerId: string): Promise<

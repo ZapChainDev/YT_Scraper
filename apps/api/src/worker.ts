@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { loadWorkerConfig } from "./config.js";
 import { DiscoveryService } from "./discovery.js";
+import { EmailCollectionService } from "./emailCollection.js";
 import type { Database } from "./database.types.js";
 import { SupabaseRepository } from "./repository.js";
 import { YouTubeDataApi } from "./youtube.js";
@@ -22,11 +23,14 @@ const supabase = createClient<Database>(
   },
 );
 const repository = new SupabaseRepository(supabase);
+const youtube = new YouTubeDataApi(config.youtubeApiKey);
+const emailCollection = new EmailCollectionService(repository, youtube);
 const discovery = new DiscoveryService(
   repository,
-  new YouTubeDataApi(config.youtubeApiKey),
+  youtube,
   config.ownerId,
   false,
+  emailCollection,
 );
 
 async function pollForWork(): Promise<void> {

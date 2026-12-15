@@ -132,9 +132,9 @@ function createFakeRepository() {
         failOnChannelId = null;
         throw new Error("Simulated interrupted batch.");
       }
-      if (channels.has(channel.youtube_channel_id)) return false;
+      if (channels.has(channel.youtube_channel_id)) return null;
       channels.add(channel.youtube_channel_id);
-      return true;
+      return channel.youtube_channel_id;
     },
     finishScrapeBatch: async (input: {
       ownerId: string;
@@ -397,6 +397,49 @@ test("automatically checkpoints pages and prevents duplicates across campaigns",
   assert.equal(repository.channels.size, 2);
   assert.equal(repository.jobs.get(secondJob.id)?.channels_discovered, 0);
   assert.equal(repository.activity.some((event) => event.event_type === "skipped"), true);
+});
+
+test("collects emails for new channels and records collection failures without stopping discovery", async () => {
+  const repository = createFakeRepository();
+  const collectedChannelIds: string[] = [];
+  const youtube = {
+    searchChannels: async () => ({ channels, nextPageToken: null }),
+  };
+  const emailCollector = {
+    collect: async (_requestedOwnerId: string, channelId: string) => {
+      collectedChannelIds.push(channelId);
+      if (channelId === channels[1].youtube_channel_id) {
+        throw new Error("Email source unavailable.");
+      }
+      return { warnings: [] };
+    },
+  };
+  const service = new DiscoveryService(
+    repository,
+    youtube,
+    ownerId,
+    true,
+    emailCollector,
+  );
+
+  const firstJob = await service.startSearch("Owner Operator");
+  await waitFor(() => repository.jobs.get(firstJob.id)?.status === "completed");
+  assert.deepEqual(
+    collectedChannelIds,
+    channels.map((channel) => channel.youtube_channel_id),
+  );
+  assert.equal(
+    repository.activity.some(
+      (event) =>
+        event.event_type === "failed" &&
+        event.message.includes("Email collection failed for Road Life Channel"),
+    ),
+    true,
+  );
+
+  const secondJob = await service.startSearch("Truck Driver Vlog");
+  await waitFor(() => repository.jobs.get(secondJob.id)?.status === "completed");
+  assert.equal(collectedChannelIds.length, channels.length);
 });
 
 test("pauses at a committed checkpoint and resumes after a new service instance", async () => {

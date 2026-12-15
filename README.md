@@ -27,7 +27,7 @@ In a second terminal, run the local API with `npm run dev:api`. To process disco
 - `APP_ACCESS_KEY` - generate a random value of at least 32 characters, for example `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` - backend-only Supabase credentials. Never add the service-role key to a `VITE_` variable or expose it to the browser.
 - `SUPABASE_OWNER_ID` - an existing Supabase Auth user's UUID. The CRM does not use Supabase sign-in; the ID is required by the database foreign keys and scopes records.
-- `YOUTUBE_API_KEY` - YouTube Data API v3 key; server-side only. The API uses it for email collection and the local worker uses it for discovery.
+- `YOUTUBE_API_KEY` - YouTube Data API v3 key; server-side only. The API uses it for manual email rechecks, and the local worker uses it for discovery and automatic email collection.
 - `PORT`, `NODE_ENV` - local API settings. Vercel supplies the runtime port; set `NODE_ENV=production` for a production deployment.
 
 The access key is checked by Express. Successful validation creates a 12-hour, HTTP-only, `SameSite=Strict` session cookie; production cookies also use `Secure`. All CRM API routes except login/logout require the signed cookie. Supabase service-role access and YouTube requests run only in the backend.
@@ -52,7 +52,7 @@ The third migration adds YouTube view/video counts and evidence-based location f
 
 RLS remains enabled. The API and local worker use the backend-only service-role key; do not connect Supabase directly from React. The owner ID must correspond to an actual Supabase Auth user while these migrations retain their `auth.users` foreign keys.
 
-The local scraper claims each search with a unique worker token, heartbeats every 20 seconds, and recovers workers after 90 seconds without a heartbeat. It saves each successful YouTube page before continuing, resumes from the last checkpoint after restart, and records discovered, duplicate-skipped, failed, and batch-processed activity. An interrupted, partially inserted page is safe to replay because channel IDs remain unique and existing creator details are not overwritten. If a worker becomes stale, the job is paused and can be resumed from the dashboard. The Vercel API only queues and controls jobs; it never runs the long discovery loop.
+The local scraper claims each search with a unique worker token, heartbeats every 20 seconds, and recovers workers after 90 seconds without a heartbeat. It saves each successful YouTube page before continuing, resumes from the last checkpoint after restart, and records discovered, duplicate-skipped, failed, and batch-processed activity. For each newly discovered channel, it also checks public YouTube descriptions and linked public websites for emails while respecting robots.txt. Existing channels are not backfilled automatically; use the creator detail dialog to run a manual recheck. An interrupted, partially inserted page is safe to replay because channel IDs remain unique and existing creator details are not overwritten. If a worker becomes stale, the job is paused and can be resumed from the dashboard. The Vercel API only queues and controls jobs; it never runs the long discovery loop.
 
 ## Outreach management
 
@@ -72,7 +72,7 @@ The root `vercel.json` uses Vercel Services (currently Beta) to deploy the Vite 
 1. Apply all seven Supabase migrations in the order above and confirm the configured owner UUID exists in Supabase Auth.
 2. Import the GitHub repository into Vercel as one project with the repository root (`.`) as the project root. Keep the service roots and commands from `vercel.json`: `apps/web` builds with `npm run build` to `dist`; `apps/api` builds with `npm run build` and serves the Express entrypoint at `src/vercel.ts`.
 3. Configure these server-side Vercel environment variables for Production (and Preview if preview deployments will be used): `APP_ACCESS_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_OWNER_ID`, `YOUTUBE_API_KEY`, and `NODE_ENV=production`. Do not create any `VITE_` secrets. `PORT` is not required on Vercel.
-4. Deploy only after reviewing the configuration and verifying the environment variables. The CRM API and dashboard work without the local worker; scrape jobs remain queued until the worker runs.
+4. Deploy only after reviewing the configuration and verifying the environment variables. The CRM API and dashboard work without the local worker; scrape jobs remain queued, and new-channel email collection does not run, until the worker starts.
 5. On the PC that runs scraping, configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_OWNER_ID`, and `YOUTUBE_API_KEY` in its untracked `.env`, run `npm run build`, then run `npm run worker`. `APP_ACCESS_KEY` is not needed by the worker.
 
 The email-collection endpoint makes bounded YouTube and public-website requests synchronously and may approach the configured 60-second function limit if remote sites are slow. Verify that the Vercel plan supports this duration; if it proves unreliable, move email collection to an asynchronous worker rather than increasing serverless work indefinitely.

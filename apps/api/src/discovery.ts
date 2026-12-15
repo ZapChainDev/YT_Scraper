@@ -31,6 +31,13 @@ type DiscoveryActivity = Pick<
   "event_type" | "youtube_channel_id" | "channel_name" | "message" | "details"
 >;
 
+type EmailCollector = {
+  collect(
+    ownerId: string,
+    channelId: string,
+  ): Promise<{ warnings: string[] }>;
+};
+
 type DiscoveryRepository = Pick<
   SupabaseRepository,
   | "claimScrapeJob"
@@ -55,6 +62,7 @@ export class DiscoveryService {
     private readonly youtube: YouTubeDataApi,
     private readonly ownerId: string,
     private readonly dispatchOnJobControl = true,
+    private readonly emailCollector?: EmailCollector,
   ) {}
 
   async listJobs(): Promise<JobWithProgress[]> {
@@ -214,10 +222,11 @@ export class DiscoveryService {
             youtube_channel_id: channel.youtube_channel_id,
             channel_name: channel.channel_name,
           };
-          const inserted = await this.repository.insertDiscoveredChannel({
+          const insertedChannelId = await this.repository.insertDiscoveredChannel({
             ...channel,
             owner_id: this.ownerId,
           });
+          const inserted = insertedChannelId !== null;
           if (inserted) discoveredCount += 1;
           activity.push({
             event_type: inserted ? "discovered" : "skipped",
@@ -228,6 +237,35 @@ export class DiscoveryService {
               : `Skipped duplicate channel ${channel.channel_name}.`,
             details: { reason: inserted ? "new_channel" : "duplicate_channel" },
           });
+
+          if (insertedChannelId && this.emailCollector) {
+            try {
+              const { warnings } = await this.emailCollector.collect(
+                this.ownerId,
+                insertedChannelId,
+              );
+              for (const warning of warnings) {
+                console.warn(
+                  `Email collection warning for ${channel.channel_name}: ${warning}`,
+                );
+              }
+            } catch (error) {
+              const message =
+                error instanceof Error
+                  ? error.message
+                  : "unknown email collection error";
+              activity.push({
+                event_type: "failed",
+                youtube_channel_id: channel.youtube_channel_id,
+                channel_name: channel.channel_name,
+                message: `Email collection failed for ${channel.channel_name}: ${message}`,
+                details: { reason: "email_collection_failed" },
+              });
+              console.error(
+                `Email collection failed for ${channel.channel_name}: ${message}`,
+              );
+            }
+          }
         }
 
         const updated = await this.repository.finishScrapeBatch({
