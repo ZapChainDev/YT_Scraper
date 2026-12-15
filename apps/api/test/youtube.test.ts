@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { YouTubeDataApi } from "../src/youtube.js";
 
-test("searches official channel results and maps public metadata", async () => {
+test("searches official channel results and keeps only channels with a US country", async () => {
   const requests: string[] = [];
   const responses = [
     new Response(
@@ -37,6 +37,11 @@ test("searches official channel results and maps public metadata", async () => {
             snippet: { title: "Unknown location channel" },
             statistics: {},
           },
+          {
+            id: "UCnonUSchannel00000000001",
+            snippet: { title: "Non-US channel", country: "CA" },
+            statistics: {},
+          },
         ],
       }),
       { status: 200 },
@@ -55,11 +60,11 @@ test("searches official channel results and maps public metadata", async () => {
   assert.equal(new URL(requests[0]).searchParams.get("q"), "Owner Operator");
   assert.equal(new URL(requests[0]).searchParams.get("type"), "channel");
   assert.equal(result.nextPageToken, "page-two");
+  assert.equal(result.channels.length, 1);
   assert.equal(result.channels[0].subscriber_count, 1200);
   assert.equal(result.channels[0].view_count, 78000);
   assert.equal(result.channels[0].video_count, 42);
   assert.equal(result.channels[0].location_status, "US");
-  assert.equal(result.channels[1].location_status, "unknown");
 });
 
 test("restarts from the first page when a saved YouTube page token expires", async () => {

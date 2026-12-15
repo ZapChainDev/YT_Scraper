@@ -173,7 +173,10 @@ export class YouTubeDataApi {
       ];
     });
 
-    return { channels, nextPageToken: search.nextPageToken ?? null };
+    return {
+      channels: channels.filter((channel) => channel.location_status === "US"),
+      nextPageToken: search.nextPageToken ?? null,
+    };
   }
 
   async getPublicEmailSources(
