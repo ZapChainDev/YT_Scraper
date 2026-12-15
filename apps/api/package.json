@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch src/localServer.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node dist/localServer.js",
     "test": "tsx --test test/auth.test.ts test/discovery.test.ts test/youtube.test.ts test/emailCollection.test.ts test/outreach.test.ts test/repository.test.ts"
   },
   "dependencies": {

@@ -8,12 +8,12 @@ dotenv.config({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) }
 const config = loadApiConfig();
 const app = createApiApplication(config);
 
-const onListening = () => {
+const onLocalListening = () => {
   console.log(`TruckerReach API listening on port ${config.port}`);
 };
 
 if (config.production) {
-  app.listen(config.port, onListening);
+  app.listen(config.port, onLocalListening);
 } else {
-  app.listen(config.port, "127.0.0.1", onListening);
+  app.listen(config.port, "127.0.0.1", onLocalListening);
 }
