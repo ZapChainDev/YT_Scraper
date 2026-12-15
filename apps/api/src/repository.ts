@@ -92,13 +92,21 @@ export class SupabaseRepository {
     channelIds: string[],
   ): Promise<ChannelEmailRow[]> {
     if (channelIds.length === 0) return [];
-    const { data, error } = await this.db
-      .from("channel_emails")
-      .select("*")
-      .eq("owner_id", ownerId)
-      .in("channel_id", channelIds)
-      .order("created_at", { ascending: true });
-    return requireData(data, error, "Channel email query returned no data.");
+
+    const batchSize = 100;
+    const emails: ChannelEmailRow[] = [];
+    for (let offset = 0; offset < channelIds.length; offset += batchSize) {
+      const { data, error } = await this.db
+        .from("channel_emails")
+        .select("*")
+        .eq("owner_id", ownerId)
+        .in("channel_id", channelIds.slice(offset, offset + batchSize))
+        .order("created_at", { ascending: true });
+      emails.push(
+        ...requireData(data, error, "Channel email query returned no data."),
+      );
+    }
+    return emails;
   }
 
   async listContactHistory(

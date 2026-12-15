@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "tsx --test test/auth.test.ts test/discovery.test.ts test/youtube.test.ts test/emailCollection.test.ts test/outreach.test.ts"
+    "test": "tsx --test test/auth.test.ts test/discovery.test.ts test/youtube.test.ts test/emailCollection.test.ts test/outreach.test.ts test/repository.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",

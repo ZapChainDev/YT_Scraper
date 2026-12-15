@@ -46,8 +46,9 @@ Apply these files in timestamp order in the Supabase SQL Editor:
 4. `supabase/migrations/20261215012000_add_public_email_collection.sql`
 5. `supabase/migrations/20261215020000_add_scrape_reliability.sql`
 6. `supabase/migrations/20261215030000_add_outreach_management.sql`
+7. `supabase/migrations/20261215040000_grant_backend_table_access.sql`
 
-The third migration adds YouTube view/video counts and evidence-based location fields. The fourth adds deduplicated email provenance records and migrates existing email statuses. The fifth adds an RLS-protected scraper activity log and service-role-only atomic functions for worker claims, batch checkpoints, pause/resume, failure recording, and stale-job recovery. The sixth adds creator categories and RLS-protected contact history. Earlier migrations are not modified.
+The third migration adds YouTube view/video counts and evidence-based location fields. The fourth adds deduplicated email provenance records and migrates existing email statuses. The fifth adds an RLS-protected scraper activity log and service-role-only atomic functions for worker claims, batch checkpoints, pause/resume, failure recording, and stale-job recovery. The sixth adds creator categories and RLS-protected contact history. The seventh grants the backend service role the CRUD privileges required by the API and worker while keeping RLS enabled. Earlier migrations are not modified.
 
 RLS remains enabled. The API and local worker use the backend-only service-role key; do not connect Supabase directly from React. The owner ID must correspond to an actual Supabase Auth user while these migrations retain their `auth.users` foreign keys.
 
@@ -66,12 +67,12 @@ Do not configure an email sender for this phase. Outreach messages are recorded 
 
 ## Vercel deployment
 
-The root `vercel.json` builds the Vite dashboard and routes `/api/*` to a Node.js serverless function. The React app uses same-origin `/api` requests, and non-API paths fall back to the SPA entry point.
+The root `vercel.json` uses Vercel Services (currently Beta) to deploy the Vite dashboard and Express API as two services in one project. Public `/api/*` requests route to the API service; all other paths route to the web service. The React app uses same-origin `/api` requests. No service binding is needed because the browser reaches the API through public routing, and the API talks directly to Supabase and YouTube.
 
-1. Apply all six Supabase migrations in the order above and confirm the configured owner UUID exists in Supabase Auth.
-2. Import the GitHub repository into Vercel with the repository root (`.`) as the project root. Keep the build command `npm run build --workspace web` and output directory `apps/web/dist` from `vercel.json`.
+1. Apply all seven Supabase migrations in the order above and confirm the configured owner UUID exists in Supabase Auth.
+2. Import the GitHub repository into Vercel as one project with the repository root (`.`) as the project root. Keep the service roots and commands from `vercel.json`: `apps/web` builds with `npm run build` to `dist`; `apps/api` builds with `npm run build` and serves the Express entrypoint at `src/vercel.ts`.
 3. Configure these server-side Vercel environment variables for Production (and Preview if preview deployments will be used): `APP_ACCESS_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_OWNER_ID`, `YOUTUBE_API_KEY`, and `NODE_ENV=production`. Do not create any `VITE_` secrets. `PORT` is not required on Vercel.
-4. Deploy only after reviewing the deployment diff and verifying the environment variables. The CRM API and dashboard work without the local worker; scrape jobs remain queued until the worker runs.
+4. Deploy only after reviewing the configuration and verifying the environment variables. The CRM API and dashboard work without the local worker; scrape jobs remain queued until the worker runs.
 5. On the PC that runs scraping, configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_OWNER_ID`, and `YOUTUBE_API_KEY` in its untracked `.env`, run `npm run build`, then run `npm run worker`. `APP_ACCESS_KEY` is not needed by the worker.
 
 The email-collection endpoint makes bounded YouTube and public-website requests synchronously and may approach the configured 60-second function limit if remote sites are slow. Verify that the Vercel plan supports this duration; if it proves unreliable, move email collection to an asynchronous worker rather than increasing serverless work indefinitely.
