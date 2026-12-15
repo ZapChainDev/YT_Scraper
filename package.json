@@ -13,6 +13,7 @@
     "dev:api": "npm run dev --workspace api",
     "dev:worker": "tsx watch apps/api/src/worker.ts",
     "worker": "node apps/api/dist/worker.js",
+    "email:backfill": "npm run email:backfill --workspace api --",
     "build": "npm run build --workspace web && npm run build --workspace api",
     "lint": "npm run lint --workspace web",
     "test:api": "npm run test --workspace api",

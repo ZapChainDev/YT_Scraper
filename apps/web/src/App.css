@@ -269,6 +269,15 @@
   white-space: nowrap;
 }
 
+.creator-email-button {
+  min-width: 0 !important;
+  padding: 0 !important;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .table-loading,
 .empty-state {
   min-height: 150px;

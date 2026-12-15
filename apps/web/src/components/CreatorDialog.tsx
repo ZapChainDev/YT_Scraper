@@ -409,7 +409,12 @@ export function CreatorDialog({
                         }}
                       >
                         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                          <Typography sx={{ fontWeight: 600 }} variant="body2">
+                          <Typography
+                            component="a"
+                            href={`mailto:${record.email}`}
+                            sx={{ fontWeight: 600, color: "primary.main" }}
+                            variant="body2"
+                          >
                             {record.email}
                           </Typography>
                           <Chip

@@ -1221,10 +1221,24 @@ function App() {
                             : creator.subscriber_count.toLocaleString()}
                         </TableCell>
                         <TableCell>
-                          {creator.email_records[0]?.email ?? creator.email ?? "—"}
-                          {creator.email_records.length > 1
-                            ? ` +${creator.email_records.length - 1}`
-                            : ""}
+                          {creator.email_records[0]?.email ?? creator.email ? (
+                            <Button
+                              className="creator-email-button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                openCreator(creator);
+                              }}
+                              size="small"
+                              title={`View email details for ${creator.channel_name}`}
+                            >
+                              {creator.email_records[0]?.email ?? creator.email}
+                              {creator.email_records.length > 1
+                                ? ` +${creator.email_records.length - 1}`
+                                : ""}
+                            </Button>
+                          ) : (
+                            "—"
+                          )}
                         </TableCell>
                         <TableCell>{creator.category ?? "—"}</TableCell>
                         <TableCell>
