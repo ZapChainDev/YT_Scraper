@@ -44,7 +44,7 @@ type ContactService = Pick<
   | "listFollowUps"
 >;
 
-type AppOptions = {
+type HttpAppOptions = {
   accessKey: string;
   production: boolean;
   ownerId: string;
@@ -131,7 +131,7 @@ function signatureIsValid(token: string, accessKey: string): boolean {
   return verifySessionToken(token, accessKey);
 }
 
-export function createApp(options: AppOptions) {
+export function createApp(options: HttpAppOptions) {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "64kb" }));

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
 import type { AddressInfo } from "node:net";
-import { createApp } from "../src/app.js";
+import { createApp } from "../src/httpApp.js";
 import { buildCreatorsCsv, filterCreatorsForExport } from "../src/csvExport.js";
 import type {
   ChannelRow,

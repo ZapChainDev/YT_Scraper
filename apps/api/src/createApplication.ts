@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { createApp } from "./app.js";
+import { createApp } from "./httpApp.js";
 import { DiscoveryService } from "./discovery.js";
 import { EmailCollectionService } from "./emailCollection.js";
 import type { ApiConfig } from "./config.js";
