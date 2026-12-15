@@ -276,10 +276,8 @@
 }
 
 .table-footer {
-  min-height: 48px;
-  padding: 0 22px;
-  display: flex;
-  align-items: center;
+  min-height: 52px;
+  padding: 0 12px 0 22px;
   border-top: 1px solid #e8eeeb;
 }
 
@@ -398,6 +396,10 @@
 
   .filter-row {
     padding: 0 16px 16px;
+  }
+
+  .table-footer {
+    padding: 0 4px 0 8px;
   }
 
   .status-filter {

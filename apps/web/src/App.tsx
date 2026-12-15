@@ -20,6 +20,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   ThemeProvider,
@@ -205,6 +206,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
   const [keyword, setKeyword] = useState("");
   const [startingSearch, setStartingSearch] = useState(false);
   const [actionJobId, setActionJobId] = useState<string | null>(null);
@@ -606,6 +609,25 @@ function App() {
     pipelineFilter,
     search,
   ]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [
+    categoryFilter,
+    emailAvailabilityFilter,
+    emailFilter,
+    pipelineFilter,
+    search,
+  ]);
+
+  const currentPage = Math.min(
+    page,
+    Math.max(0, Math.ceil(filteredCreators.length / rowsPerPage) - 1),
+  );
+  const paginatedCreators = filteredCreators.slice(
+    currentPage * rowsPerPage,
+    (currentPage + 1) * rowsPerPage,
+  );
 
   const categories = useMemo(
     () =>
@@ -1153,7 +1175,7 @@ function App() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredCreators.map((creator) => (
+                    paginatedCreators.map((creator) => (
                       <TableRow
                         hover
                         key={creator.id}
@@ -1226,11 +1248,22 @@ function App() {
                 </TableBody>
               </Table>
             </TableContainer>
-            <Box className="table-footer">
-              <Typography color="text.secondary" variant="body2">
-                Showing {filteredCreators.length} of {creators.length} creators
-              </Typography>
-            </Box>
+            <TablePagination
+              className="table-footer"
+              component="div"
+              count={filteredCreators.length}
+              labelDisplayedRows={({ from, to, count }) =>
+                `${from}–${to} of ${count} creators`
+              }
+              onPageChange={(_event, nextPage) => setPage(nextPage)}
+              onRowsPerPageChange={(event) => {
+                setRowsPerPage(Number(event.target.value));
+                setPage(0);
+              }}
+              page={currentPage}
+              rowsPerPage={rowsPerPage}
+              rowsPerPageOptions={[25, 50, 100]}
+            />
           </Paper>
         </Box>
       </Box>
