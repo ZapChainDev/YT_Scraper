@@ -44,12 +44,21 @@ export class SupabaseRepository {
   constructor(private readonly db: SupabaseClient<Database>) {}
 
   async listChannels(ownerId: string): Promise<ChannelWithEmails[]> {
-    const { data, error } = await this.db
-      .from("channels")
-      .select("*")
-      .eq("owner_id", ownerId)
-      .order("created_at", { ascending: false });
-    const channels = requireData(data, error, "Channel query returned no data.");
+    const pageSize = 1000;
+    const channels: ChannelRow[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await this.db
+        .from("channels")
+        .select("*")
+        .eq("owner_id", ownerId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      const page = requireData(data, error, "Channel query returned no data.");
+      channels.push(...page);
+      if (page.length < pageSize) break;
+    }
+
     if (channels.length === 0) return [];
 
     const emails = await this.listChannelEmails(
