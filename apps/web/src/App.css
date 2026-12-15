@@ -164,7 +164,8 @@
 .job-row {
   min-height: 72px;
   padding: 12px 22px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 16px;
   border-bottom: 1px solid #edf1ef;
@@ -175,7 +176,6 @@
 }
 
 .job-summary {
-  flex: 1;
   min-width: 0;
 }
 
@@ -183,8 +183,12 @@
   overflow-wrap: anywhere;
 }
 
+.job-row > .MuiChip-root {
+  justify-self: start;
+}
+
 .job-activity {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin-left: 0;
   padding-left: 2px;
 }
@@ -327,7 +331,11 @@
   }
 
   .job-row {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .job-summary {
+    grid-column: 1 / -1;
   }
 }
 
@@ -388,10 +396,6 @@
   .job-row {
     padding: 14px 16px;
     gap: 10px;
-  }
-
-  .job-summary {
-    flex-basis: calc(100% - 85px);
   }
 
   .filter-row {
